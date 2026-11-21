@@ -179,6 +179,215 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .emerald: "AppIconEmerald"
         }
     }
+
+    /// Companion color paired with `accent` for theme gradients and ambient backdrops.
+    var secondaryAccent: Color {
+        switch self {
+        case .buddy: .dynamic(light: 0xF59E0B, dark: 0xFFD166)
+        case .backpack: .dynamic(light: 0x0EA5A4, dark: 0x2DD4BF)
+        case .letter: .dynamic(light: 0x7C3AED, dark: 0xA78BFA)
+        case .scan: .dynamic(light: 0x06B6D4, dark: 0x38BDF8)
+        case .clock: .dynamic(light: 0xF97316, dark: 0xFB923C)
+        case .graphite: .dynamic(light: 0x52525B, dark: 0x84CC16)
+        case .midnight: .dynamic(light: 0x6366F1, dark: 0x818CF8)
+        case .neon: .dynamic(light: 0x06B6D4, dark: 0x22D3EE)
+        case .sand: .dynamic(light: 0xD97706, dark: 0xF59E0B)
+        case .emerald: .dynamic(light: 0x0D9488, dark: 0x10B981)
+        }
+    }
+
+    /// Two-stop hero gradient derived from the theme's own colors.
+    var heroGradient: [Color] { [accent, secondaryAccent] }
+}
+
+/// Distinctive, theme-connected ambient background with subtle motifs unique to each `AppTheme`.
+struct ThemedCanvasBackground: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack {
+            theme.background
+
+            // Dual radial ambient glows that immediately reflect the active theme palette.
+            RadialGradient(
+                colors: [theme.accent.opacity(scheme == .dark ? 0.24 : 0.16), .clear],
+                center: .topLeading,
+                startRadius: 10,
+                endRadius: 340
+            )
+            RadialGradient(
+                colors: [theme.secondaryAccent.opacity(scheme == .dark ? 0.20 : 0.14), .clear],
+                center: .bottomTrailing,
+                startRadius: 10,
+                endRadius: 360
+            )
+
+            themeMotif
+                .allowsHitTesting(false)
+        }
+        .ignoresSafeArea()
+        .animation(.easeInOut(duration: 0.35), value: theme)
+    }
+
+    @ViewBuilder
+    private var themeMotif: some View {
+        let opacity = scheme == .dark ? 0.11 : 0.09
+        switch theme {
+        case .buddy:
+            symbolScatter(["sparkles", "star.fill", "sun.max.fill", "heart.fill", "face.smiling.inverse"], opacity: opacity)
+        case .backpack:
+            symbolScatter(["backpack.fill", "pencil", "book.fill", "ruler.fill", "paperclip"], opacity: opacity)
+        case .letter:
+            ZStack {
+                gridPattern(spacing: 34, color: theme.accent.opacity(opacity * 0.85))
+                Text("Դ")
+                    .font(.system(size: 240, weight: .black, design: .rounded))
+                    .foregroundStyle(theme.accent.opacity(opacity * 0.7))
+                    .offset(x: 110, y: -120)
+            }
+        case .scan:
+            ZStack {
+                dotMatrix(spacing: 26, color: theme.accent.opacity(opacity * 1.1))
+                RoundedRectangle(cornerRadius: 28)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 2, dash: [18, 22]))
+                    .foregroundStyle(theme.secondaryAccent.opacity(opacity * 1.2))
+                    .padding(28)
+            }
+        case .clock:
+            ZStack {
+                ForEach(0..<4, id: \.self) { i in
+                    Circle()
+                        .strokeBorder(theme.accent.opacity(opacity * 0.9), lineWidth: 1.5)
+                        .frame(width: CGFloat(180 + i * 110), height: CGFloat(180 + i * 110))
+                        .offset(x: 120, y: -180)
+                }
+                symbolScatter(["alarm.fill", "moon.stars.fill", "clock.fill", "sparkles"], opacity: opacity * 0.9)
+            }
+        case .graphite:
+            ZStack {
+                gridPattern(spacing: 28, color: theme.accent.opacity(opacity * 0.65))
+                Rectangle()
+                    .fill(LinearGradient(colors: [theme.accent.opacity(opacity * 0.8), .clear],
+                                         startPoint: .topTrailing, endPoint: .bottomLeading))
+                    .frame(height: 220)
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+        case .midnight:
+            starrySky(opacity: scheme == .dark ? 0.24 : 0.14)
+        case .neon:
+            ZStack {
+                Circle()
+                    .fill(theme.accent.opacity(scheme == .dark ? 0.26 : 0.14))
+                    .frame(width: 260, height: 260)
+                    .blur(radius: 60)
+                    .offset(x: -110, y: -220)
+                Circle()
+                    .fill(theme.secondaryAccent.opacity(scheme == .dark ? 0.24 : 0.14))
+                    .frame(width: 240, height: 240)
+                    .blur(radius: 60)
+                    .offset(x: 120, y: 180)
+                dotMatrix(spacing: 32, color: theme.secondaryAccent.opacity(opacity * 0.85))
+            }
+        case .sand:
+            waveBackdrop(opacity: opacity * 1.4)
+        case .emerald:
+            ZStack {
+                waveBackdrop(opacity: opacity)
+                symbolScatter(["leaf.fill", "sparkle", "bookmark.fill", "leaf"], opacity: opacity)
+            }
+        }
+    }
+
+    private func symbolScatter(_ symbols: [String], opacity: Double) -> some View {
+        GeometryReader { geo in
+            let points: [(CGFloat, CGFloat, CGFloat, Double)] = [
+                (0.14, 0.12, 26, -15), (0.84, 0.16, 30, 18), (0.48, 0.28, 22, 8),
+                (0.18, 0.48, 28, 22), (0.86, 0.52, 24, -18), (0.32, 0.72, 26, -10),
+                (0.76, 0.78, 30, 14), (0.14, 0.88, 22, 12),
+            ]
+            ForEach(Array(points.enumerated()), id: \.offset) { index, pt in
+                Image(systemName: symbols[index % symbols.count])
+                    .font(.system(size: pt.2, weight: .semibold))
+                    .foregroundStyle((index.isMultiple(of: 2) ? theme.accent : theme.secondaryAccent).opacity(opacity))
+                    .rotationEffect(.degrees(pt.3))
+                    .position(x: geo.size.width * pt.0, y: geo.size.height * pt.1)
+            }
+        }
+    }
+
+    private func gridPattern(spacing: CGFloat, color: Color) -> some View {
+        Canvas { context, size in
+            var path = Path()
+            var x: CGFloat = 0
+            while x <= size.width {
+                path.move(to: CGPoint(x: x, y: 0))
+                path.addLine(to: CGPoint(x: x, y: size.height))
+                x += spacing
+            }
+            var y: CGFloat = 0
+            while y <= size.height {
+                path.move(to: CGPoint(x: 0, y: y))
+                path.addLine(to: CGPoint(x: size.width, y: y))
+                y += spacing
+            }
+            context.stroke(path, with: .color(color), lineWidth: 0.75)
+        }
+    }
+
+    private func dotMatrix(spacing: CGFloat, color: Color) -> some View {
+        Canvas { context, size in
+            var y: CGFloat = spacing / 2
+            while y < size.height {
+                var x: CGFloat = spacing / 2
+                while x < size.width {
+                    context.fill(Path(ellipseIn: CGRect(x: x - 1.5, y: y - 1.5, width: 3, height: 3)), with: .color(color))
+                    x += spacing
+                }
+                y += spacing
+            }
+        }
+    }
+
+    private func starrySky(opacity: Double) -> some View {
+        Canvas { context, size in
+            let coords: [(CGFloat, CGFloat, CGFloat)] = [
+                (0.12, 0.08, 3), (0.28, 0.14, 2), (0.45, 0.09, 3.5), (0.72, 0.12, 2.5), (0.88, 0.18, 3),
+                (0.18, 0.26, 2), (0.62, 0.24, 3), (0.82, 0.34, 2), (0.34, 0.38, 2.5), (0.10, 0.46, 3),
+                (0.76, 0.52, 3), (0.24, 0.64, 2), (0.58, 0.68, 2.5), (0.86, 0.74, 3), (0.16, 0.84, 2.5),
+            ]
+            var constellation = Path()
+            constellation.move(to: CGPoint(x: size.width * 0.12, y: size.height * 0.08))
+            constellation.addLine(to: CGPoint(x: size.width * 0.28, y: size.height * 0.14))
+            constellation.addLine(to: CGPoint(x: size.width * 0.45, y: size.height * 0.09))
+            constellation.addLine(to: CGPoint(x: size.width * 0.72, y: size.height * 0.12))
+            context.stroke(constellation, with: .color(theme.accent.opacity(opacity * 0.5)), lineWidth: 0.8)
+            for (rx, ry, r) in coords {
+                let rect = CGRect(x: size.width * rx - r, y: size.height * ry - r, width: r * 2, height: r * 2)
+                context.fill(Path(ellipseIn: rect), with: .color(theme.secondaryAccent.opacity(opacity)))
+            }
+        }
+    }
+
+    private func waveBackdrop(opacity: Double) -> some View {
+        Canvas { context, size in
+            for i in 0..<3 {
+                var path = Path()
+                let baseY = size.height * (0.22 + CGFloat(i) * 0.28)
+                path.move(to: CGPoint(x: 0, y: baseY))
+                path.addCurve(
+                    to: CGPoint(x: size.width, y: baseY + 24),
+                    control1: CGPoint(x: size.width * 0.33, y: baseY - 46),
+                    control2: CGPoint(x: size.width * 0.66, y: baseY + 62)
+                )
+                path.addLine(to: CGPoint(x: size.width, y: baseY + 120))
+                path.addLine(to: CGPoint(x: 0, y: baseY + 120))
+                path.closeSubpath()
+                let color = i.isMultiple(of: 2) ? theme.accent : theme.secondaryAccent
+                context.fill(path, with: .color(color.opacity(opacity * 0.7)))
+            }
+        }
+    }
 }
 
 private struct ThemeKey: EnvironmentKey {

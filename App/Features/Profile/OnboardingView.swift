@@ -261,7 +261,7 @@ private struct SubjectOrbit: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let bubbles: [(symbol: String, color: Color)] = [
-        ("function", .blue), ("book.fill", .orange), ("globe.europe.africa.fill", .indigo),
+        ("plus.forwardslash.minus", .blue), ("book.fill", .orange), ("globe.europe.africa.fill", .indigo),
         ("atom", .cyan), ("music.note", .purple), ("paintpalette.fill", .yellow), ("figure.run", .pink),
     ]
 

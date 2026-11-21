@@ -26,9 +26,9 @@ struct SubjectStyle: Equatable {
 
     /// Order matters: the first rule whose key the subject contains wins (algebra before math).
     private static let rules: [Rule] = [
-        (["հանրահաշ", "algebra", "алгеб"], .blue, "function", ["x.squareroot", "x.squareroot", "function"]),
-        (["երկրաչ", "geometr", "геометр"], .blue, "function", ["triangle", "triangle", "cube.transparent"]),
-        (["մաթ", "math", "матем"], .blue, "function", ["textformat.123", "plus.forwardslash.minus", "function"]),
+        (["հանրահաշ", "algebra", "алгеб"], .blue, "x.squareroot", ["x.squareroot", "x.squareroot", "function"]),
+        (["երկրաչ", "geometr", "геометр"], .blue, "triangle", ["triangle", "triangle", "cube.transparent"]),
+        (["մաթ", "math", "матем"], .blue, "plus.forwardslash.minus", ["textformat.123", "plus.forwardslash.minus", "plus.forwardslash.minus"]),
         (["գրականություն", "literat", "литер"], .orange, "book.fill", ["book.fill", "book.fill", "books.vertical.fill"]),
         (["հայոց լեզու", "մայրենի", "ընթերց", "reading", "чтени"], .orange, "book.fill",
          ["pencil.and.scribble", "text.book.closed.fill", "text.book.closed.fill"]),

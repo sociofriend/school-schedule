@@ -5,12 +5,20 @@ import Observation
 @MainActor
 @Observable
 final class NotesViewModel {
+    enum SectionTab: String, CaseIterable, Identifiable {
+        case notes = "Գրառումներ"
+        case media = "Մեդիա"
+        case files = "Ֆայլեր"
+        var id: Self { self }
+    }
+
     struct DayGroup: Identifiable {
         var id: Date { day }
         let day: Date
         let notes: [LessonNote]
     }
 
+    var selectedTab: SectionTab = .notes
     var searchText = "" {
         didSet { searchChanges.send(searchText) }
     }
@@ -18,6 +26,8 @@ final class NotesViewModel {
         didSet { apply() }
     }
     private(set) var groups: [DayGroup] = []
+    private(set) var mediaItems: [NotePhoto] = []
+    private(set) var fileItems: [NotePhoto] = []
     private(set) var subjects: [String] = []
     /// Subjects from the timetable, for the new-note picker.
     private(set) var timetableSubjects: [String] = []
@@ -28,6 +38,7 @@ final class NotesViewModel {
 
     private let store: DataStore
     private var allNotes: [LessonNote] = []
+    private var allAttachments: [NotePhoto] = []
     @ObservationIgnored private let searchChanges = PassthroughSubject<String, Never>()
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
 
@@ -46,9 +57,15 @@ final class NotesViewModel {
 
     func reload() {
         allNotes = store.allNotes()
+        allAttachments = store.allAttachments()
         timetableSubjects = store.timetable().subjects
         subjects = Array(Set(allNotes.map(\.subject))).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         apply()
+    }
+
+    func deleteAttachment(_ attachment: NotePhoto) {
+        store.deletePhoto(attachment)
+        reload()
     }
 
     /// Defaults to the lesson running now or next today, or today's last lesson after school (when notes get written).
@@ -67,12 +84,23 @@ final class NotesViewModel {
 
     private func apply() {
         let query = searchText.trimmingCharacters(in: .whitespaces)
-        let filtered = allNotes.filter { note in
+        let filteredNotes = allNotes.filter { note in
             (subjectFilter == nil || note.subject == subjectFilter)
                 && (query.isEmpty || note.subject.localizedStandardContains(query) || note.text.localizedStandardContains(query))
         }
-        groups = Dictionary(grouping: filtered, by: \.day)
+        groups = Dictionary(grouping: filteredNotes, by: \.day)
             .map { DayGroup(day: $0.key, notes: $0.value.sorted { $0.subject < $1.subject }) }
             .sorted { $0.day > $1.day }
+
+        let filteredAttachments = allAttachments.filter { item in
+            let subject = item.note?.subject ?? ""
+            let matchesSubject = subjectFilter == nil || subject == subjectFilter
+            let matchesQuery = query.isEmpty
+                || subject.localizedStandardContains(query)
+                || item.displayName.localizedStandardContains(query)
+            return matchesSubject && matchesQuery
+        }
+        mediaItems = filteredAttachments.filter(\.isMedia)
+        fileItems = filteredAttachments.filter(\.isFile)
     }
 }

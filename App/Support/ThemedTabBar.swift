@@ -34,16 +34,23 @@ struct ThemedTabBar: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 2) {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 button(tab)
             }
         }
-        .padding(.horizontal, 6)
-        .padding(.top, 6)
-        .padding(.bottom, 2)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
+        .padding(.horizontal, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .background {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(theme.accent.opacity(0.14)).frame(height: 0.75)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        }
+        .shadow(color: .black.opacity(0.06), radius: 10, y: -3)
         .sensoryFeedback(.selection, trigger: selection)
     }
 
@@ -71,9 +78,13 @@ struct ThemedTabBar: View {
             .frame(maxWidth: .infinity, minHeight: 50)
             .background {
                 if isSelected {
-                    Capsule()
-                        .fill(theme.accent.opacity(0.14))
-                        .padding(.horizontal, 4)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(theme.accent.opacity(0.16))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(theme.accent.opacity(0.28), lineWidth: 1)
+                        )
+                        .padding(.horizontal, 2)
                         .matchedGeometryEffect(id: "selected", in: highlight)
                 }
             }

@@ -2,6 +2,7 @@ import Combine
 import Foundation
 import Observation
 import UIKit
+import UniformTypeIdentifiers
 
 @MainActor
 @Observable
@@ -45,10 +46,13 @@ final class LessonDetailViewModel {
         tasks = store.tasks(subject: route.subject, around: route.day)
     }
 
+    var media: [NotePhoto] { photos.filter(\.isMedia) }
+    var files: [NotePhoto] { photos.filter(\.isFile) }
+
     func addPhotos(_ images: [UIImage]) {
         for image in images {
             guard let data = ImageTools.jpegData(from: image) else { continue }
-            store.addPhoto(data, to: note)
+            store.addAttachment(data, kind: .image, contentTypeIdentifier: UTType.jpeg.identifier, to: note)
         }
         reload()
     }
@@ -56,6 +60,56 @@ final class LessonDetailViewModel {
     func addPhotoData(_ data: Data) {
         guard let image = UIImage(data: data) else { return }
         addPhotos([image])
+    }
+
+    func addVideo(from url: URL) async {
+        defer { try? FileManager.default.removeItem(at: url) }
+        guard let data = try? Data(contentsOf: url) else { return }
+        let thumbnail = await MediaTools.videoThumbnail(from: url)
+        let ext = url.pathExtension.isEmpty ? "mov" : url.pathExtension
+        let typeId = UTType(filenameExtension: ext)?.identifier ?? UTType.movie.identifier
+        store.addAttachment(
+            data,
+            kind: .video,
+            fileName: url.lastPathComponent,
+            contentTypeIdentifier: typeId,
+            thumbnailData: thumbnail,
+            to: note
+        )
+        reload()
+    }
+
+    func addFile(from url: URL) async {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else { return }
+        let ext = url.pathExtension
+        let type = UTType(filenameExtension: ext)
+        if type?.conforms(to: .image) == true, let image = UIImage(data: data) {
+            addPhotos([image])
+            return
+        }
+        if type?.conforms(to: .movie) == true || type?.conforms(to: .video) == true {
+            let thumbnail = await MediaTools.videoThumbnail(from: url)
+            store.addAttachment(
+                data,
+                kind: .video,
+                fileName: url.lastPathComponent,
+                contentTypeIdentifier: type?.identifier ?? UTType.movie.identifier,
+                thumbnailData: thumbnail,
+                to: note
+            )
+            reload()
+            return
+        }
+        store.addAttachment(
+            data,
+            kind: .file,
+            fileName: url.lastPathComponent,
+            contentTypeIdentifier: type?.identifier ?? UTType.data.identifier,
+            to: note
+        )
+        reload()
     }
 
     func delete(_ photo: NotePhoto) {

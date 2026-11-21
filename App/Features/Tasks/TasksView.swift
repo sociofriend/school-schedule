@@ -2,63 +2,104 @@ import SwiftUI
 
 struct TasksView: View {
     @Bindable var viewModel: TasksViewModel
-    /// The kid's name, shown to whoever receives a shared task.
+    let store: DataStore
+    /// The kid's name and grade, shown when sharing tasks or achievements with classmates.
     var sender = ""
+    var grade: Int? = nil
     @State private var isAdding = false
+    @State private var isShowingAchievements = false
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    HStack(spacing: 16) {
-                        ZStack {
-                            ProgressRing(progress: viewModel.progress, lineWidth: 8, tint: .yellow)
-                            Text("⭐️").font(.title2).ambient(.twinkle)
-                        }
-                        .frame(width: 60, height: 60)
-                        .themedPop(trigger: viewModel.starsThisWeek)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Այս շաբաթ՝ \(viewModel.starsThisWeek) աստղ").font(.headline)
-                            if viewModel.streak > 0 {
-                                Label {
-                                    Text("\(viewModel.streak) օր անընդմեջ")
-                                } icon: {
-                                    Image(systemName: "flame.fill").ambient(.pulse).themedDoneEffect(value: viewModel.streak)
-                                }
-                                .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+                    Button {
+                        isShowingAchievements = true
+                    } label: {
+                        HStack(spacing: 14) {
+                            ZStack {
+                                ProgressRing(progress: viewModel.progress, lineWidth: 8, tint: .white)
+                                Text("⭐️").font(.title2).ambient(.twinkle)
                             }
-                            EmojiText(viewModel.cheer).font(.subheadline).foregroundStyle(.secondary)
+                            .frame(width: 58, height: 58)
+                            .themedPop(trigger: viewModel.starsThisWeek)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("Այս շաբաթ՝ \(viewModel.starsThisWeek) աստղ")
+                                    .font(.headline.bold())
+                                    .foregroundStyle(.white)
+                                HStack(spacing: 6) {
+                                    if viewModel.streak > 0 {
+                                        Label("\(viewModel.streak) օր", systemImage: "flame.fill")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 3)
+                                            .background(.white.opacity(0.22), in: .capsule)
+                                    }
+                                    Label("Մրցանակներ", systemImage: "trophy.fill")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(.white.opacity(0.22), in: .capsule)
+                                }
+                                EmojiText(viewModel.cheer)
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.white.opacity(0.92))
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.white.opacity(0.8))
                         }
+                        .padding(16)
+                        .background(
+                            LinearGradient(
+                                colors: [Color(red: 0.96, green: 0.56, blue: 0.14), Color(red: 0.92, green: 0.34, blue: 0.42)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            in: .rect(cornerRadius: 20, style: .continuous)
+                        )
                     }
-                    .padding(.vertical, 6)
+                    .buttonStyle(.plain)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                     .accessibilityElement(children: .combine)
                 }
-                ForEach(viewModel.groups) { group in
-                    Section(group.title) {
-                        ForEach(group.tasks) { task in
-                            TaskRow(title: task.title, subject: task.subject, isDone: task.isDone,
-                                    dueText: viewModel.dueText(for: task)) { viewModel.toggle(task) }
-                                .swipeActions { Button("Ջնջել", role: .destructive) { viewModel.delete(task) } }
-                                .swipeActions(edge: .leading) { share(task) }
-                                .contextMenu { share(task) }
-                        }
-                    }
-                }
-            }
-            .overlay {
                 if viewModel.groups.isEmpty {
-                    ContentUnavailableView {
-                        Label {
+                    Section {
+                        VStack(spacing: 10) {
+                            Image(systemName: "party.popper.fill")
+                                .font(.system(size: 38))
+                                .foregroundStyle(.orange)
+                                .themedFloat()
                             EmojiText("Ամեն ինչ արված է 🏆")
-                        } icon: {
-                            Image(systemName: "party.popper.fill").themedFloat()
+                                .font(.headline)
+                            Text("Նոր անելիք ավելացրու + կոճակով։")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
                         }
-                    } description: {
-                        Text("Նոր անելիք ավելացրու + կոճակով։")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 28)
                     }
-                    .padding(.top, 120)
+                    .listRowBackground(Color.clear)
+                } else {
+                    ForEach(viewModel.groups) { group in
+                        Section(group.title) {
+                            ForEach(group.tasks) { task in
+                                TaskRow(title: task.title, subject: task.subject, isDone: task.isDone,
+                                        dueText: viewModel.dueText(for: task)) { viewModel.toggle(task) }
+                                    .swipeActions { Button("Ջնջել", role: .destructive) { viewModel.delete(task) } }
+                                    .swipeActions(edge: .leading) { share(task) }
+                                    .contextMenu { share(task) }
+                            }
+                        }
+                    }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { ThemedCanvasBackground() }
             .animation(.spring, value: viewModel.remainingCount)
             .overlay { ConfettiView(trigger: viewModel.celebrations).ignoresSafeArea() }
             .navigationTitle("Անելիքներ")
@@ -90,6 +131,13 @@ struct TasksView: View {
                 }
             }
             .sheet(isPresented: $isAdding) { AddTaskSheet(viewModel: viewModel) }
+            .sheet(isPresented: $isShowingAchievements) {
+                AchievementsSheet(
+                    stats: StudentStats.load(from: store, backpackComplete: false),
+                    name: sender,
+                    grade: grade
+                )
+            }
         }
     }
 }

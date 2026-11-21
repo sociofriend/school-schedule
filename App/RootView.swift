@@ -25,25 +25,34 @@ struct RootView: View {
     }
 
     var body: some View {
-        TabView(selection: $tab) {
-            TodayView(viewModel: today, tasks: tasks, profile: profile, store: environment.store)
-                .tag(AppTab.today)
-                .toolbar(.hidden, for: .tabBar)
-            CalendarScreen(viewModel: calendar, store: environment.store)
-                .tag(AppTab.calendar)
-                .toolbar(.hidden, for: .tabBar)
-            TasksView(viewModel: tasks, sender: profile.name)
-                .tag(AppTab.tasks)
-                .toolbar(.hidden, for: .tabBar)
-            NotesView(viewModel: notes, store: environment.store)
-                .tag(AppTab.notes)
-                .toolbar(.hidden, for: .tabBar)
-            SettingsView(viewModel: settings, profile: profile, store: environment.store)
-                .tag(AppTab.settings)
-                .toolbar(.hidden, for: .tabBar)
-        }
-        // Own tab bar (system tabs hidden above) so the icons can play the theme's selection animation.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        VStack(spacing: 0) {
+            ZStack {
+                tabPage(.today) {
+                    TodayView(
+                        viewModel: today,
+                        tasks: tasks,
+                        notes: notes,
+                        profile: profile,
+                        store: environment.store,
+                        onOpenTasks: { withAnimation { tab = .tasks } }
+                    )
+                }
+                tabPage(.calendar) {
+                    CalendarScreen(viewModel: calendar, store: environment.store)
+                }
+                tabPage(.tasks) {
+                    TasksView(viewModel: tasks, store: environment.store, sender: profile.name, grade: profile.grade)
+                }
+                tabPage(.notes) {
+                    NotesView(viewModel: notes, store: environment.store)
+                }
+                tabPage(.settings) {
+                    SettingsView(viewModel: settings, profile: profile, store: environment.store)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            // Docked cleanly below the content stack so it never overlaps lists, forms, or buttons.
             ThemedTabBar(selection: $tab, badges: [.tasks: tasks.dueSoonCount])
         }
         .themed(profile.isComplete ? profile.theme : nil, appearance: profile.appearance)
@@ -64,5 +73,14 @@ struct RootView: View {
             today.reload()
             environment.notifications.rescheduleInBackground()
         }
+    }
+
+    @ViewBuilder
+    private func tabPage<Content: View>(_ target: AppTab, @ViewBuilder content: () -> Content) -> some View {
+        let isActive = tab == target
+        content()
+            .opacity(isActive ? 1 : 0)
+            .allowsHitTesting(isActive)
+            .accessibilityHidden(!isActive)
     }
 }

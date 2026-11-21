@@ -1,32 +1,47 @@
 import SwiftUI
 
-/// Hero card: what is happening right now (lesson, break, before school) with live countdowns,
-/// or the first lesson of the next school day. A row of beads shows how far through the day the kid is.
+/// Compact hero banner: live countdown during school hours, or a cheerful day summary outside school.
 struct NowCard: View {
     let phase: DayPhase?
     let lessons: [LessonSlot]
     let lessonsDone: Int
     let isToday: Bool
+    let dayLabel: String
     @Environment(\.theme) private var theme
     @Environment(\.schoolGrade) private var schoolGrade
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             content
             if showsDayProgress { beads }
         }
         .foregroundStyle(ink)
-        .padding(18)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.gradient, in: .rect(cornerRadius: 26, style: .continuous))
-        .shadow(color: tint.opacity(0.35), radius: 12, y: 6)
+        .background {
+            LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                .overlay {
+                    ZStack {
+                        Circle()
+                            .fill(.white.opacity(0.14))
+                            .frame(width: 120, height: 120)
+                            .offset(x: 135, y: -45)
+                        Circle()
+                            .fill(.white.opacity(0.08))
+                            .frame(width: 74, height: 74)
+                            .offset(x: -115, y: 55)
+                    }
+                }
+                .clipShape(.rect(cornerRadius: 22, style: .continuous))
+        }
+        .shadow(color: tint.opacity(0.28), radius: 10, y: 5)
         .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var content: some View {
         switch phase {
         case let .inLesson(lesson, next):
-            row(lesson, badge: "Հիմա") {
+            liveRow(lesson, badge: "Հիմա") {
                 if let start = lesson.start, let end = lesson.end {
                     ProgressView(timerInterval: start...end, countsDown: false) {
                         EmptyView()
@@ -36,45 +51,72 @@ struct NowCard: View {
                             Text(timerInterval: Date.now...max(end, .now), countsDown: true).monospacedDigit()
                         }
                     }
-                    .tint(ink)
+                    .tint(.white)
                 }
                 if let next { Text("Հետո՝ \(next.subject)").font(.subheadline.weight(.semibold)).opacity(0.9) }
             }
         case let .onBreak(next):
-            row(next, badge: "Դասամիջոց 🍎") { countdown(to: next.start, prefix: "Կսկսվի") }
+            liveRow(next, badge: "Դասամիջոց 🍎") { countdown(to: next.start, prefix: "Կսկսվի") }
         case let .beforeSchool(first):
-            row(first, badge: "Առաջին դասը") { countdown(to: first.start, prefix: "Մինչև դասը") }
+            liveRow(first, badge: "Առաջին դասը") { countdown(to: first.start, prefix: "Մինչև դասը") }
         case .finished, nil:
-            if let first = lessons.first {
-                row(first, badge: isToday ? "Առաջին դասը" : "Վաղը առաջինը") {
-                    Text("Ընդամենը՝ \(lessons.count) դաս").font(.subheadline.weight(.semibold)).opacity(0.9)
-                }
-            } else {
-                EmojiText("Դասեր չկան, ազատ օր է 🎉").font(.title2.bold())
-            }
+            compactDaySummary
         }
     }
 
-    private func row(_ lesson: LessonSlot, badge: String, @ViewBuilder detail: () -> some View) -> some View {
+    private var compactDaySummary: some View {
+        HStack(spacing: 14) {
+            Text(lessons.isEmpty ? "🎉" : (isToday ? "🏆" : "🚀"))
+                .font(.system(size: 34))
+                .frame(width: 52, height: 52)
+                .background(.white.opacity(0.18), in: .rect(cornerRadius: 16, style: .continuous))
+                .ambient(.bob)
+
+            VStack(alignment: .leading, spacing: 4) {
+                if lessons.isEmpty {
+                    Text("Ազատ օր է").font(.headline.bold())
+                    Text("Դասեր չկան, լիցքավորվիր").font(.subheadline).opacity(0.9)
+                } else {
+                    Text(isToday ? "Այսօրվա դասերն ավարտվեցին" : dayLabel)
+                        .font(.headline.bold())
+                        .lineLimit(1)
+                    HStack(spacing: 10) {
+                        Label("\(lessons.count) դաս", systemImage: "book.closed.fill")
+                        if let timeSpan { Label(timeSpan, systemImage: "clock.fill") }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .opacity(0.92)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var timeSpan: String? {
+        guard let first = lessons.first?.start, let last = lessons.last?.end ?? lessons.last?.start else { return nil }
+        return "\(first.armenianTime())–\(last.armenianTime())"
+    }
+
+    private func liveRow(_ lesson: LessonSlot, badge: String, @ViewBuilder detail: () -> some View) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: SubjectStyle(subject: lesson.subject, grade: schoolGrade ?? SubjectStyle.savedGrade).symbol)
-                .font(.system(size: 30, weight: .bold))
-                .frame(width: 64, height: 64)
+                .font(.system(size: 26, weight: .bold))
+                .frame(width: 54, height: 54)
                 .themedIdle()
                 .ambient(.bob)
-                .background(ink.opacity(0.22), in: .rect(cornerRadius: 20, style: .continuous))
+                .background(.white.opacity(0.22), in: .rect(cornerRadius: 16, style: .continuous))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 EmojiText(badge)
                     .font(.caption.weight(.heavy))
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(ink.opacity(0.25), in: .capsule)
-                Text(lesson.subject).font(.title2.bold()).lineLimit(2).minimumScaleFactor(0.8)
+                    .padding(.horizontal, 9).padding(.vertical, 3)
+                    .background(.white.opacity(0.24), in: .capsule)
+                Text(lesson.subject).font(.title3.bold()).lineLimit(2).minimumScaleFactor(0.85)
                 HStack(spacing: 10) {
                     if let start = lesson.start { Label(start.armenianTime(), systemImage: "clock") }
                     if !lesson.room.isEmpty { Label(lesson.room, systemImage: "door.left.hand.open") }
                 }
-                .font(.subheadline.weight(.medium)).opacity(0.9)
+                .font(.caption.weight(.semibold)).opacity(0.92)
                 detail()
             }
         }
@@ -86,11 +128,11 @@ struct NowCard: View {
                 Text("\(prefix)՝")
                 Text(timerInterval: Date.now...date, countsDown: true).monospacedDigit()
             }
-            .font(.headline)
+            .font(.subheadline.weight(.bold))
         }
     }
 
-    /// Only show day progress during today's school hours (not when previewing tomorrow or before school starts).
+    /// Only show day progress during today's school hours.
     private var showsDayProgress: Bool {
         guard isToday, !lessons.isEmpty else { return false }
         switch phase {
@@ -100,17 +142,16 @@ struct NowCard: View {
         }
     }
 
-    /// One bead per lesson, filled once it has ended, with a clear count label.
     private var beads: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             Text("Անցած դասեր՝ \(lessonsDone)/\(lessons.count)")
                 .font(.caption.weight(.semibold))
-                .opacity(0.85)
+                .opacity(0.88)
             HStack(spacing: 6) {
                 ForEach(Array(lessons.enumerated()), id: \.element.id) { index, _ in
                     Capsule()
-                        .fill(ink.opacity(index < lessonsDone ? 1 : 0.3))
-                        .frame(height: 8)
+                        .fill(Color.white.opacity(index < lessonsDone ? 1 : 0.3))
+                        .frame(height: 7)
                 }
             }
             .animation(.spring, value: lessonsDone)
@@ -119,11 +160,10 @@ struct NowCard: View {
         .accessibilityLabel("Անցած դասեր՝ \(lessonsDone)՝ \(lessons.count)-ից")
     }
 
-    /// Text on the card: white on subject colors, the theme's own contrast color on its accent.
     private var ink: Color {
         switch phase {
-        case .finished, nil: lessons.isEmpty ? theme.onAccent : .white
-        default: .white
+        case .inLesson, .onBreak, .beforeSchool: .white
+        case .finished, nil: theme.onAccent
         }
     }
 
@@ -132,7 +172,16 @@ struct NowCard: View {
         case let .inLesson(lesson, _): SubjectStyle(subject: lesson.subject).color
         case let .onBreak(next): SubjectStyle(subject: next.subject).color
         case let .beforeSchool(first): SubjectStyle(subject: first.subject).color
-        case .finished, nil: lessons.first.map { SubjectStyle(subject: $0.subject).color } ?? theme.accent
+        case .finished, nil: theme.accent
+        }
+    }
+
+    private var gradientColors: [Color] {
+        switch phase {
+        case .inLesson, .onBreak, .beforeSchool:
+            [tint, tint.opacity(0.78)]
+        case .finished, nil:
+            theme.heroGradient
         }
     }
 }

@@ -199,11 +199,32 @@ final class DataStore {
     }
 
     func addPhoto(_ data: Data, to note: LessonNote) {
-        let photo = NotePhoto(imageData: data)
-        context.insert(photo)
-        photo.note = note
+        addAttachment(data, kind: .image, to: note)
+    }
+
+    func addAttachment(
+        _ data: Data,
+        kind: AttachmentKind,
+        fileName: String = "",
+        contentTypeIdentifier: String = "",
+        thumbnailData: Data? = nil,
+        to note: LessonNote
+    ) {
+        let attachment = NotePhoto(
+            imageData: data,
+            kind: kind,
+            fileName: fileName,
+            contentTypeIdentifier: contentTypeIdentifier,
+            thumbnailData: thumbnailData
+        )
+        context.insert(attachment)
+        attachment.note = note
         note.updatedAt = .now
         save()
+    }
+
+    func allAttachments() -> [NotePhoto] {
+        fetch(FetchDescriptor<NotePhoto>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))
     }
 
     func deletePhoto(_ photo: NotePhoto) {

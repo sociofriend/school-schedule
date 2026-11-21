@@ -6,6 +6,7 @@ struct SettingsView: View {
     let store: DataStore
     @State private var isScanning = false
     @Environment(\.openURL) private var openURL
+    @Environment(\.theme) private var theme
 
     var body: some View {
         NavigationStack {
@@ -15,17 +16,39 @@ struct SettingsView: View {
                         ProfileEditView(profile: profile).armenianBackButton()
                     } label: {
                         HStack(spacing: 14) {
-                            AvatarView(profile: profile, size: 52)
-                            VStack(alignment: .leading, spacing: 2) {
+                            AvatarView(profile: profile, size: 58)
+                                .overlay(Circle().strokeBorder(theme.onAccent.opacity(0.55), lineWidth: 2))
+                            VStack(alignment: .leading, spacing: 5) {
                                 Text(profile.name.isEmpty ? "Իմ պրոֆիլը" : profile.name)
                                     .font(.title3.bold())
-                                Text(profileSubtitle)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(theme.onAccent)
+                                HStack(spacing: 6) {
+                                    if let grade = profile.grade {
+                                        Text(ArmenianCurriculum.gradeName(grade))
+                                            .font(.caption2.weight(.bold))
+                                            .padding(.horizontal, 8).padding(.vertical, 3)
+                                            .background(theme.onAccent.opacity(0.18), in: .capsule)
+                                            .foregroundStyle(theme.onAccent)
+                                    }
+                                    Text(store.activeSchoolYear)
+                                        .font(.caption2.weight(.bold))
+                                        .padding(.horizontal, 8).padding(.vertical, 3)
+                                        .background(theme.onAccent.opacity(0.18), in: .capsule)
+                                        .foregroundStyle(theme.onAccent)
+                                }
                             }
+                            Spacer(minLength: 0)
                         }
-                        .padding(.vertical, 2)
                     }
+                    .listRowInsets(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 16))
+                    .listRowBackground(
+                        LinearGradient(
+                            colors: theme.heroGradient,
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .tint(theme.onAccent)
                 }
 
                 Section("Դասացուցակ") {
@@ -120,6 +143,8 @@ struct SettingsView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { ThemedCanvasBackground() }
             .navigationTitle("Կարգավորումներ")
             .task { await viewModel.onAppear() }
             .onAppear(perform: viewModel.loadPeriods)
@@ -184,6 +209,8 @@ private struct AppearanceSettingsView: View {
                 Text("Ոճի հետ փոխվում է նաև հավելվածի պատկերակը։")
             }
         }
+        .scrollContentBackground(.hidden)
+        .background { ThemedCanvasBackground() }
         .navigationTitle("Ոճ և թեմա")
         .navigationBarTitleDisplayMode(.inline)
     }
