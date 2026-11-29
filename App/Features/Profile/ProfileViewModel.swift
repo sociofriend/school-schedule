@@ -11,6 +11,7 @@ final class ProfileViewModel {
     var grade: Int? { didSet { store.grade = grade; WidgetCenter.shared.reloadAllTimelines() } }
     var theme: AppTheme { didSet { store.theme = theme } }
     var appearance: Appearance { didSet { store.appearance = appearance } }
+    var role: UserRole { didSet { store.role = role } }
     private(set) var photo: UIImage?
     private(set) var emoji: String?
     private(set) var isComplete: Bool
@@ -23,6 +24,7 @@ final class ProfileViewModel {
         grade = store.grade
         theme = store.theme
         appearance = store.appearance
+        role = store.role
         isComplete = store.isComplete
         photo = store.photoData.flatMap { ImageTools.thumbnail(from: $0, maxPixelSize: 600) }
         emoji = store.emoji

@@ -72,8 +72,30 @@ final class SettingsViewModel {
 
     func addPeriod() {
         let last = periods.last
-        let start = last?.end.adding(minutes: 10, calendar: store.calendar) ?? reference.adding(minutes: 9 * 60)
-        periods.append(PeriodDraft(period: (last?.period ?? 0) + 1, start: start, end: start.adding(minutes: 45)))
+        let breakMinutes = (last?.period == 3) ? 30 : 5
+        let start = last?.end.adding(minutes: breakMinutes, calendar: store.calendar) ?? reference.adding(minutes: 8 * 60 + 15, calendar: store.calendar)
+        periods.append(PeriodDraft(period: (last?.period ?? 0) + 1, start: start, end: start.adding(minutes: 45, calendar: store.calendar)))
+        savePeriods()
+    }
+
+    /// Cascades all period times automatically from period 1's start (45-min lessons, 5-min breaks, 30-min big break after 3rd).
+    func autoSyncPeriods() {
+        guard !periods.isEmpty else { return }
+        var cursor = periods[0].start
+        for i in periods.indices {
+            let end = cursor.adding(minutes: 45, calendar: store.calendar)
+            periods[i].start = cursor
+            periods[i].end = end
+            let breakMin = (periods[i].period == 3) ? 30 : 5
+            cursor = end.adding(minutes: breakMin, calendar: store.calendar)
+        }
+        savePeriods()
+    }
+
+    /// Keeps a single period's end time automatically 45 minutes after its start whenever start changes.
+    func syncEnd(for periodId: Int) {
+        guard let i = periods.firstIndex(where: { $0.id == periodId }) else { return }
+        periods[i].end = periods[i].start.adding(minutes: 45, calendar: store.calendar)
         savePeriods()
     }
 

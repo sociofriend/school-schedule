@@ -1,6 +1,35 @@
 import Foundation
 
-/// The kid's profile in the App Group: name, grade, theme, onboarding flag; the photo is a JPEG file.
+/// Whether the user is a student or a teacher/parent (who can create & administer a shared Class Room).
+enum UserRole: String, CaseIterable, Identifiable, Codable {
+    case student
+    case admin
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .student: "Աշակերտ"
+        case .admin: "Ուսուցիչ կամ ծնող"
+        }
+    }
+
+    var emoji: String {
+        switch self {
+        case .student: "🎒"
+        case .admin: "👩‍🏫"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .student: "Իմ դասերը, տնայիններն ու դասարանի սենյակը"
+        case .admin: "Կարող է ստեղծել և կառավարել դասարանի սենյակը"
+        }
+    }
+}
+
+/// The kid's profile in the App Group: name, grade, role, theme, onboarding flag; the photo is a JPEG file.
 struct ProfileStore {
     var defaults: UserDefaults = AppGroup.defaults
     var fileManager: FileManager = .default
@@ -10,6 +39,7 @@ struct ProfileStore {
     private static let completeKey = "profile.complete"
     private static let emojiKey = "profile.emoji"
     private static let appearanceKey = "profile.appearance"
+    private static let roleKey = "profile.role"
     private static let gradeKey = AppGroup.gradeKey
 
     var name: String {
@@ -31,6 +61,11 @@ struct ProfileStore {
     var appearance: Appearance {
         get { defaults.string(forKey: Self.appearanceKey).flatMap(Appearance.init(rawValue:)) ?? .system }
         nonmutating set { defaults.set(newValue.rawValue, forKey: Self.appearanceKey) }
+    }
+
+    var role: UserRole {
+        get { defaults.string(forKey: Self.roleKey).flatMap(UserRole.init(rawValue:)) ?? .student }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Self.roleKey) }
     }
 
     /// Character avatar (an animal emoji) used instead of a photo.

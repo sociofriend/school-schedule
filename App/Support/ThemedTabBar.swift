@@ -1,15 +1,14 @@
 import SwiftUI
 
-/// The app's main tabs.
+/// The app's main tabs (4 clean tabs: Today, Calendar+Schedule, Tasks+Notes, Settings).
 enum AppTab: Hashable, CaseIterable {
-    case today, calendar, tasks, notes, settings
+    case today, calendar, tasks, settings
 
     var title: String {
         switch self {
         case .today: "Այսօր"
-        case .calendar: "Օրացույց"
+        case .calendar: "Դասացուցակ"
         case .tasks: "Անելիքներ"
-        case .notes: "Գրառումներ"
         case .settings: "Կարգավորումներ"
         }
     }
@@ -19,7 +18,6 @@ enum AppTab: Hashable, CaseIterable {
         case .today: "sun.max"
         case .calendar: "calendar"
         case .tasks: "checklist"
-        case .notes: "note.text"
         case .settings: "gearshape"
         }
     }

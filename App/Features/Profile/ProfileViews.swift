@@ -308,12 +308,17 @@ struct ProfileEditView: View {
                     .onSubmit { UIApplication.dismissKeyboard() }
             }
             Section {
+                Picker("Դերը", selection: $profile.role) {
+                    ForEach(UserRole.allCases) { role in
+                        Text("\(role.emoji) \(role.title)").tag(role)
+                    }
+                }
                 Picker("Դասարան", selection: $profile.grade) {
                     Text("Չնշված").tag(Int?.none)
                     ForEach(ArmenianCurriculum.grades, id: \.self) { Text(ArmenianCurriculum.gradeName($0)).tag(Int?.some($0)) }
                 }
             } footer: {
-                Text("Ըստ դասարանի կառաջարկվեն քո առարկաները և կփոխվեն դրանց պատկերակները։")
+                Text("Ըստ դասարանի կառաջարկվեն քո առարկաները և կփոխվեն դրանց պատկերակները։ Ուսուցիչը կամ ծնողը կարող է ստեղծել և կառավարել դասարանի ընդհանուր սենյակը։")
             }
             if profile.photo != nil {
                 Section {

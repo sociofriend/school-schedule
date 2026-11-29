@@ -5,11 +5,12 @@ import SwiftUI
 /// (in light or dark, following the system or the kid's choice).
 struct OnboardingView: View {
     @Bindable var profile: ProfileViewModel
+    var onFinish: () -> Void = {}
     @State private var step = Step.hello
     @State private var celebrations = 0
     @FocusState private var isNameFocused: Bool
 
-    enum Step: Int, CaseIterable { case hello, name, avatar, style }
+    enum Step: Int, CaseIterable { case hello, name, avatar, grade, style }
 
     private var isStyle: Bool { step == .style }
 
@@ -93,7 +94,8 @@ struct OnboardingView: View {
         case .hello: "Սկսենք"
         case .name: "Շարունակել"
         case .avatar: profile.hasAvatar ? "Շարունակել" : "Հետո"
-        case .style: "Պատրաստ է 🎉"
+        case .grade: profile.grade != nil ? "Շարունակել" : "Հետո"
+        case .style: "Անցնել դասացուցակին 🎉"
         }
     }
 
@@ -106,6 +108,7 @@ struct OnboardingView: View {
         case .hello: hello
         case .name: namePage
         case .avatar: avatarPage
+        case .grade: gradePage
         case .style: stylePage
         }
     }
@@ -170,6 +173,71 @@ struct OnboardingView: View {
         .scrollIndicators(.hidden)
     }
 
+    private var gradePage: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
+        return ScrollView {
+            VStack(spacing: 22) {
+                title("Ո՞ր դասարանում\nես սովորում")
+
+                // Role selection (Student vs Teacher/Parent for shared Class Room admin rights).
+                HStack(spacing: 10) {
+                    ForEach(UserRole.allCases) { role in
+                        let selected = profile.role == role
+                        Button {
+                            withAnimation(.snappy) { profile.role = role }
+                        } label: {
+                            VStack(spacing: 4) {
+                                Text(role.emoji).font(.title2)
+                                Text(role.title)
+                                    .font(.caption.weight(.bold))
+                                    .multilineTextAlignment(.center)
+                                    .foregroundStyle(selected ? Color(.systemBackground) : .primary)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 68)
+                            .padding(.horizontal, 8)
+                            .background(selected ? Color.primary : Color(.secondarySystemGroupedBackground),
+                                        in: .rect(cornerRadius: 16, style: .continuous))
+                        }
+                        .buttonStyle(BouncyButtonStyle())
+                    }
+                }
+                .padding(.horizontal, 24)
+
+                // Grade 1–12 grid
+                LazyVGrid(columns: columns, spacing: 10) {
+                    ForEach(ArmenianCurriculum.grades, id: \.self) { grade in
+                        let selected = profile.grade == grade
+                        Button {
+                            withAnimation(.snappy) { profile.grade = grade }
+                        } label: {
+                            VStack(spacing: 2) {
+                                Text("\(grade)")
+                                    .font(.title2.bold())
+                                Text("դաս.")
+                                    .font(.caption2.weight(.semibold))
+                                    .opacity(0.75)
+                            }
+                            .foregroundStyle(selected ? Color(.systemBackground) : .primary)
+                            .frame(maxWidth: .infinity, minHeight: 60)
+                            .background(selected ? Color.primary : Color(.secondarySystemGroupedBackground),
+                                        in: .rect(cornerRadius: 16, style: .continuous))
+                        }
+                        .buttonStyle(BouncyButtonStyle())
+                    }
+                }
+                .padding(.horizontal, 24)
+
+                Text("Ըստ դասարանի կառաջարկվեն քո առարկաներն ու պատկերակները։")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+            .padding(.bottom, 16)
+        }
+        .scrollIndicators(.hidden)
+    }
+
     private var stylePage: some View {
         VStack(spacing: 26) {
             VStack(spacing: 8) {
@@ -224,6 +292,7 @@ struct OnboardingView: View {
             Task {
                 try? await Task.sleep(for: .seconds(1.1))
                 profile.finishOnboarding()
+                onFinish()
             }
         }
     }

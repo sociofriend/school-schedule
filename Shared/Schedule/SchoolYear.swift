@@ -4,6 +4,8 @@ import Foundation
 enum SchoolYear {
     static let preset2026_2027Year = "2026-2027"
     static let legacyYear = "2025-2026"
+    /// Default grade paired with the built-in 2026-2027 schedule.
+    static let defaultGrade = 7
 
     /// Academic year containing `date` (starts in September in Armenia).
     static func current(for date: Date = .now, calendar: Calendar = .current) -> String {

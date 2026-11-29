@@ -13,7 +13,9 @@ struct TodayView: View {
     @State private var isPacking = false
     @State private var isAddingTask = false
     @State private var isAddingNote = false
+    @State private var isChoosingQuickAdd = false
     @State private var isShowingAchievements = false
+    @State private var isShowingClassRoom = false
     @State private var pendingNoteRoute: LessonRoute?
     @Environment(\.theme) private var theme
 
@@ -46,9 +48,22 @@ struct TodayView: View {
             }
             .background { ThemedCanvasBackground() }
             .overlay { ConfettiView(trigger: viewModel.celebrations).ignoresSafeArea() }
+            .overlay {
+                FloatingQuickAddButton {
+                    isChoosingQuickAdd = true
+                }
+            }
+            .confirmationDialog("Ի՞նչ ավելացնենք", isPresented: $isChoosingQuickAdd, titleVisibility: .visible) {
+                Button("📚 Անելիք") { addTask() }
+                Button("✏️ Գրառում") {
+                    notes.prepareDraft()
+                    isAddingNote = true
+                }
+                Button("Չեղարկել", role: .cancel) {}
+            }
             .navigationTitle(viewModel.title)
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: LessonRoute.self) { LessonDetailView(store: store, route: $0) }
+            .navigationDestination(for: LessonRoute.self) { LessonDetailView(store: store, route: $0, sender: profile.name) }
             .refreshable { viewModel.reload() }
             .sheet(isPresented: $isScanning) { ScanTimetableView(store: store) }
             .sheet(isPresented: $isPacking) { BackpackSheet(viewModel: viewModel.backpack) }
@@ -65,6 +80,9 @@ struct TodayView: View {
                     name: profile.name,
                     grade: profile.grade
                 )
+            }
+            .sheet(isPresented: $isShowingClassRoom) {
+                ClassRoomView(dataStore: store, profile: profile)
             }
         }
     }
@@ -88,6 +106,19 @@ struct TodayView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
+            Button {
+                isShowingClassRoom = true
+            } label: {
+                Image(systemName: "person.3.fill")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(theme.surface, in: .circle)
+                    .overlay(Circle().strokeBorder(theme.accent.opacity(0.3), lineWidth: 1.5))
+            }
+            .buttonStyle(BouncyButtonStyle())
+            .accessibilityLabel("Դասարանի սենյակ")
+
             Button {
                 isShowingAchievements = true
             } label: {
@@ -257,11 +288,22 @@ struct TodayView: View {
     // MARK: Timeline Lessons
 
     private var lessonsTimeline: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        let timetable = store.timetable()
+        let activeWeekday = store.calendar.component(.weekday, from: viewModel.snapshot.date)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
                 SectionTitle(text: "Դասեր", symbol: "sparkles", tint: theme.accent)
                 Spacer()
                 if !viewModel.snapshot.lessons.isEmpty {
+                    let dayPkg = SharePackage(weekday: activeWeekday, lessons: viewModel.snapshot.lessons,
+                                              periods: timetable.periods, sender: profile.name)
+                    ShareLink(item: dayPkg, message: Text(dayPkg.readableText), preview: dayPkg.preview(theme: theme)) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.caption.weight(.bold))
+                            .padding(7)
+                            .background(theme.surface, in: .circle)
+                    }
+                    .accessibilityLabel("Ուղարկել օրվա դասերը")
                     Text("\(viewModel.snapshot.lessons.count) դաս")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(.secondary)
@@ -375,6 +417,11 @@ struct TodayView: View {
                         }
                         .buttonStyle(BouncyButtonStyle())
                         .contextMenu {
+                            let lessonPkg = SharePackage(weekday: activeWeekday, lessons: [lesson],
+                                                         periods: timetable.periods, sender: profile.name)
+                            ShareLink(item: lessonPkg, message: Text(lessonPkg.readableText), preview: lessonPkg.preview(theme: theme)) {
+                                Label("Ուղարկել դասը ընկերոջը", systemImage: "square.and.arrow.up")
+                            }
                             Button("Ավելացնել տնային", systemImage: "plus") { addTask(subject: lesson.subject) }
                         }
                     }
@@ -407,8 +454,17 @@ struct TodayView: View {
             if !viewModel.snapshot.tasks.isEmpty {
                 VStack(spacing: 4) {
                     ForEach(viewModel.snapshot.tasks) { task in
-                        TaskRow(title: task.title, subject: task.subject, isDone: task.isDone) {
-                            withAnimation(.spring) { viewModel.toggle(task) }
+                        let pkg = SharePackage(taskSummary: task, dueDate: viewModel.snapshot.date, sender: profile.name)
+                        HStack(spacing: 6) {
+                            TaskRow(title: task.title, subject: task.subject, isDone: task.isDone) {
+                                withAnimation(.spring) { viewModel.toggle(task) }
+                            }
+                            ShareLink(item: pkg, message: Text(pkg.readableText), preview: pkg.preview(theme: theme)) {
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 30, height: 30)
+                            }
                         }
                         .padding(.vertical, 6)
                     }
@@ -460,5 +516,61 @@ struct SectionTitle: View {
             Image(systemName: symbol).foregroundStyle(tint).ambient(.sway)
         }
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Draggable / swipable floating `+` button that snaps cleanly to the left or right edge.
+private struct FloatingQuickAddButton: View {
+    let action: () -> Void
+    @Environment(\.theme) private var theme
+    @State private var position: CGPoint?
+    @State private var dragOffset: CGSize = .zero
+
+    private let buttonSize: CGFloat = 52
+    private let edgeInset: CGFloat = 18
+
+    var body: some View {
+        GeometryReader { geo in
+            let defaultPos = CGPoint(
+                x: geo.size.width - edgeInset - buttonSize / 2,
+                y: geo.size.height - 26 - buttonSize / 2
+            )
+            let base = position ?? defaultPos
+            let current = CGPoint(
+                x: min(max(edgeInset + buttonSize / 2, base.x + dragOffset.width), geo.size.width - edgeInset - buttonSize / 2),
+                y: min(max(72 + buttonSize / 2, base.y + dragOffset.height), geo.size.height - 16 - buttonSize / 2)
+            )
+
+            Button(action: action) {
+                Image(systemName: "plus")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(theme.onAccent)
+                    .frame(width: buttonSize, height: buttonSize)
+                    .background(theme.accent.gradient, in: .circle)
+                    .overlay(Circle().strokeBorder(theme.onAccent.opacity(0.28), lineWidth: 1.5))
+                    .shadow(color: theme.accent.opacity(0.4), radius: 10, y: 4)
+            }
+            .buttonStyle(BouncyButtonStyle())
+            .position(current)
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 10)
+                    .onChanged { value in
+                        dragOffset = value.translation
+                    }
+                    .onEnded { value in
+                        let rawX = base.x + value.translation.width
+                        let snappedX = rawX < geo.size.width / 2
+                            ? edgeInset + buttonSize / 2
+                            : geo.size.width - edgeInset - buttonSize / 2
+                        let clampedY = min(max(72 + buttonSize / 2, base.y + value.translation.height),
+                                           geo.size.height - 16 - buttonSize / 2)
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.72)) {
+                            position = CGPoint(x: snappedX, y: clampedY)
+                            dragOffset = .zero
+                        }
+                    }
+            )
+            .accessibilityLabel("Ավելացնել անելիք կամ գրառում")
+        }
     }
 }

@@ -24,6 +24,33 @@ final class SharePackageTests: XCTestCase {
         XCTAssertEqual(decoded.content, .task(task))
     }
 
+    func testRoundTripsNoteWithAttachment() throws {
+        let attachment = SharePackage.Attachment(
+            data: Data([1, 2, 3, 4]),
+            kind: .file,
+            fileName: "worksheet.pdf",
+            contentTypeIdentifier: "com.adobe.pdf"
+        )
+        let note = SharePackage.Note(
+            subject: "Ֆիզիկա",
+            day: Date(timeIntervalSince1970: 1_800_000_000),
+            text: "Օհմի օրենքը",
+            attachments: [attachment]
+        )
+        let decoded = try SharePackage.decode(SharePackage(sender: "Լիլիթ", content: .note(note)).encoded())
+        XCTAssertEqual(decoded.content, .note(note))
+    }
+
+    func testRoundTripsDayLessons() throws {
+        let day = SharePackage.DayLessons(
+            weekday: 2,
+            entries: [TimetableEntry(weekday: 2, period: 1, subject: "Հանրահաշիվ")],
+            periods: [1: PeriodRange(start: 495, end: 540)]
+        )
+        let decoded = try SharePackage.decode(SharePackage(sender: "Լիլիթ", content: .dayLessons(day)).encoded())
+        XCTAssertEqual(decoded.content, .dayLessons(day))
+    }
+
     func testReadableTextListsLessonsWithTimes() {
         let text = SharePackage(sender: "Անի", content: .timetable(timetable)).readableText
         XCTAssertTrue(text.contains("1. Մաթեմատիկա (09:00)"))

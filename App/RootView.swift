@@ -38,13 +38,10 @@ struct RootView: View {
                     )
                 }
                 tabPage(.calendar) {
-                    CalendarScreen(viewModel: calendar, store: environment.store)
+                    CalendarScreen(viewModel: calendar, store: environment.store, sender: profile.name, grade: profile.grade)
                 }
                 tabPage(.tasks) {
-                    TasksView(viewModel: tasks, store: environment.store, sender: profile.name, grade: profile.grade)
-                }
-                tabPage(.notes) {
-                    NotesView(viewModel: notes, store: environment.store)
+                    StudyHubView(tasks: tasks, notes: notes, store: environment.store, sender: profile.name, grade: profile.grade)
                 }
                 tabPage(.settings) {
                     SettingsView(viewModel: settings, profile: profile, store: environment.store)
@@ -57,7 +54,9 @@ struct RootView: View {
         }
         .themed(profile.isComplete ? profile.theme : nil, appearance: profile.appearance)
         .environment(\.schoolGrade, profile.grade)
-        .fullScreenCover(isPresented: .constant(!profile.isComplete)) { OnboardingView(profile: profile) }
+        .fullScreenCover(isPresented: .constant(!profile.isComplete)) {
+            OnboardingView(profile: profile) { tab = .calendar }
+        }
         // A share opened before onboarding waits until the profile is done.
         .sheet(item: Binding(get: { profile.isComplete ? inbox.package : nil }, set: { if $0 == nil { inbox.decline() } })) {
             ShareInboxView(viewModel: inbox, package: $0)
@@ -67,6 +66,20 @@ struct RootView: View {
         } message: {
             Text("Գուցե այն ստեղծվել է հավելվածի ավելի նոր տարբերակով։")
         }
+        .overlay(alignment: .top) {
+            if let banner = inbox.importedBanner {
+                Text(banner)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Color.green.gradient, in: .capsule)
+                    .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
+                    .padding(.top, 12)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: inbox.importedBanner)
         .onOpenURL { inbox.open($0) }
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }

@@ -8,6 +8,7 @@ struct TasksView: View {
     var grade: Int? = nil
     @State private var isAdding = false
     @State private var isShowingAchievements = false
+    @Environment(\.theme) private var theme
 
     var body: some View {
         NavigationStack {
@@ -145,7 +146,7 @@ struct TasksView: View {
 private extension TasksView {
     func share(_ task: TaskItem) -> some View {
         let package = SharePackage(task: task, sender: sender)
-        return ShareLink(item: package, message: Text(package.readableText), preview: SharePreview(package.title)) {
+        return ShareLink(item: package, message: Text(package.readableText), preview: package.preview(theme: theme)) {
             Label("Ուղարկել ընկերոջը", systemImage: "square.and.arrow.up")
         }
         .tint(.blue)

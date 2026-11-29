@@ -22,6 +22,7 @@ struct ShareInboxView: View {
                 switch package.content {
                 case .task(let task): taskSections(task)
                 case .timetable(let timetable): timetableSections(timetable)
+                case .note, .dayLessons: EmptyView()
                 }
             }
             .navigationTitle("Ստացված")
@@ -38,6 +39,8 @@ struct ShareInboxView: View {
         switch package.content {
         case .task: "Քեզ առաջադրանք են ուղարկել"
         case .timetable: "Քեզ դասացուցակ են ուղարկել"
+        case .note: "Քեզ գրառում են ուղարկել"
+        case .dayLessons: "Քեզ օրվա դասեր են ուղարկել"
         }
     }
 

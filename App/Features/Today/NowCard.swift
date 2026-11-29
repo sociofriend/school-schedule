@@ -82,7 +82,11 @@ struct NowCard: View {
                         .lineLimit(1)
                     HStack(spacing: 10) {
                         Label("\(lessons.count) դաս", systemImage: "book.closed.fill")
-                        if let timeSpan { Label(timeSpan, systemImage: "clock.fill") }
+                        if let timeSpan {
+                            Label(timeSpan, systemImage: "clock.fill")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
                     }
                     .font(.caption.weight(.semibold))
                     .opacity(0.92)
@@ -92,9 +96,24 @@ struct NowCard: View {
         }
     }
 
+    /// Groups contiguous lesson periods into exact time ranges (e.g. "08:15–12:45, 13:40–15:15" when there's a free period, or "08:15–14:25" when continuous).
     private var timeSpan: String? {
-        guard let first = lessons.first?.start, let last = lessons.last?.end ?? lessons.last?.start else { return nil }
-        return "\(first.armenianTime())–\(last.armenianTime())"
+        let sorted = lessons.sorted { $0.period < $1.period }
+        guard !sorted.isEmpty else { return nil }
+        var blocks: [(first: LessonSlot, last: LessonSlot)] = []
+        for slot in sorted {
+            if let lastBlock = blocks.last, slot.period == lastBlock.last.period + 1 {
+                blocks[blocks.count - 1].last = slot
+            } else {
+                blocks.append((slot, slot))
+            }
+        }
+        let ranges = blocks.compactMap { block -> String? in
+            guard let start = block.first.start else { return nil }
+            let end = block.last.end ?? block.last.start ?? start
+            return "\(start.armenianTime())–\(end.armenianTime())"
+        }
+        return ranges.isEmpty ? nil : ranges.joined(separator: ", ")
     }
 
     private func liveRow(_ lesson: LessonSlot, badge: String, @ViewBuilder detail: () -> some View) -> some View {

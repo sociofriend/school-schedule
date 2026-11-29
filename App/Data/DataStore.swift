@@ -109,6 +109,9 @@ final class DataStore {
             }
             setPeriods(SchoolYear.preset2026_2027Periods, saving: false)
             SchoolYear.active = SchoolYear.preset2026_2027Year
+            if AppGroup.defaults.object(forKey: AppGroup.gradeKey) == nil {
+                AppGroup.defaults.set(SchoolYear.defaultGrade, forKey: AppGroup.gradeKey)
+            }
             AppGroup.defaults.set(true, forKey: Self.seeded2026Key)
             mutated = true
         }
@@ -124,6 +127,9 @@ final class DataStore {
         replaceTimetable(with: SchoolYear.preset2026_2027Entries,
                          periods: SchoolYear.preset2026_2027Periods,
                          for: SchoolYear.preset2026_2027Year)
+        if AppGroup.defaults.object(forKey: AppGroup.gradeKey) == nil {
+            AppGroup.defaults.set(SchoolYear.defaultGrade, forKey: AppGroup.gradeKey)
+        }
         activeSchoolYear = SchoolYear.preset2026_2027Year
     }
 
@@ -143,6 +149,27 @@ final class DataStore {
                                   room: $0.room, schoolYear: year))
         }
         if !periods.isEmpty { setPeriods(periods, saving: false) }
+        save()
+    }
+
+    /// Merges incoming day lessons into the active school year (replaces matching slots, preserves other days/periods).
+    func upsertDayLessons(_ entries: [TimetableEntry], periods: [Int: PeriodRange] = [:]) {
+        let year = activeSchoolYear
+        let existing = fetch(FetchDescriptor<Lesson>()).filter { $0.schoolYear == year }
+        for entry in entries {
+            if let match = existing.first(where: { $0.weekday == entry.weekday && $0.period == entry.period }) {
+                match.subject = entry.subject
+                match.room = entry.room
+            } else {
+                context.insert(Lesson(weekday: entry.weekday, period: entry.period, subject: entry.subject,
+                                      room: entry.room, schoolYear: year))
+            }
+        }
+        if !periods.isEmpty {
+            let existingPeriods = Set(periodTimes().map(\.period))
+            let missing = periods.filter { !existingPeriods.contains($0.key) }
+            if !missing.isEmpty { setPeriods(missing, saving: false) }
+        }
         save()
     }
 

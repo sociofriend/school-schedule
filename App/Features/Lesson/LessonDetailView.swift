@@ -5,14 +5,17 @@ import VisionKit
 
 struct LessonDetailView: View {
     @State private var viewModel: LessonDetailViewModel
+    let sender: String
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var isCameraPresented = false
     @State private var isFilePickerPresented = false
     @State private var selectedAttachment: NotePhoto?
     @FocusState private var isTaskFieldFocused: Bool
+    @Environment(\.theme) private var theme
 
-    init(store: DataStore, route: LessonRoute) {
+    init(store: DataStore, route: LessonRoute, sender: String = "") {
         _viewModel = State(initialValue: LessonDetailViewModel(store: store, route: route))
+        self.sender = sender
     }
 
     var body: some View {
@@ -159,9 +162,16 @@ struct LessonDetailView: View {
 
             Section("📚 Տնային") {
                 ForEach(viewModel.tasks) { task in
+                    let taskPkg = SharePackage(task: task, sender: sender)
                     TaskRow(title: task.title, subject: "", isDone: task.isDone,
                             dueText: task.dueDate.armenianShortDay) { viewModel.toggle(task) }
                         .swipeActions { Button("Ջնջել", role: .destructive) { viewModel.delete(task) } }
+                        .swipeActions(edge: .leading) {
+                            ShareLink(item: taskPkg, message: Text(taskPkg.readableText), preview: taskPkg.preview(theme: theme)) {
+                                Label("Ուղարկել", systemImage: "square.and.arrow.up")
+                            }
+                            .tint(.blue)
+                        }
                 }
                 TextField("Նոր տնային", text: $viewModel.newTaskTitle)
                     .focused($isTaskFieldFocused)
@@ -180,6 +190,15 @@ struct LessonDetailView: View {
         .armenianBackButton()
         .keyboardDismissable()
         .tint(SubjectStyle(subject: viewModel.title).color)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                let pkg = viewModel.shareNotePackage(sender: sender)
+                ShareLink(item: pkg, message: Text(pkg.readableText), preview: pkg.preview(theme: theme)) {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .accessibilityLabel("Ուղարկել գրառումը ընկերոջը")
+            }
+        }
         .fullScreenCover(isPresented: $isCameraPresented) {
             DocumentScannerView { viewModel.addPhotos($0) }.ignoresSafeArea()
         }

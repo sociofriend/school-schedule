@@ -1,5 +1,6 @@
 /// Lets `ShareLink` send a SharePackage as a `.dasacucak` file, or as text where files are not taken.
 import CoreTransferable
+import SwiftUI
 import UniformTypeIdentifiers
 
 extension UTType {
@@ -18,4 +19,9 @@ extension SharePackage: Transferable {
 
 extension SharePackage: Identifiable {
     var id: Self { self }
+
+    /// Share sheet preview carrying the active app logo instead of a blank wireframe icon.
+    func preview(theme: AppTheme) -> SharePreview<Never, Image> {
+        SharePreview(title, icon: Image(theme.logoName))
+    }
 }

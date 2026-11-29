@@ -41,6 +41,11 @@ final class LessonDetailViewModel {
     var title: String { route.subject }
     var dateText: String { route.day.armenianLongDay }
 
+    func shareNotePackage(sender: String) -> SharePackage {
+        persist(text: noteText)
+        return SharePackage(note: note, sender: sender)
+    }
+
     func reload() {
         photos = note.photos.sorted { $0.createdAt < $1.createdAt }
         tasks = store.tasks(subject: route.subject, around: route.day)

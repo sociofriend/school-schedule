@@ -25,6 +25,7 @@ final class TimetableEditorViewModel {
     /// Kid's grade from the profile; picks which official subject list is suggested.
     let grade: Int?
     var pickerTarget: PickerTarget?
+    private(set) var periodTimes: [Int: PeriodRange] = [:]
 
     private let store: DataStore
     private let scannedPeriods: [Int: PeriodRange]
@@ -34,7 +35,9 @@ final class TimetableEditorViewModel {
         self.grade = grade
         self.isReviewingScan = scanned != nil
         self.scannedPeriods = scanned?.periods ?? [:]
-        let entries = scanned?.entries ?? store.timetable().entries
+        let current = store.timetable()
+        self.periodTimes = current.periods.merging(scannedPeriods) { _, new in new }
+        let entries = scanned?.entries ?? current.entries
         days = Self.rows(from: entries)
         if let first = Weekday.schoolWeek.first(where: { !(days[$0]?.isEmpty ?? true) }) { weekday = first }
     }
@@ -80,6 +83,38 @@ final class TimetableEditorViewModel {
     func addRow() { pickerTarget = .newRow }
     func delete(at offsets: IndexSet) { rows.remove(atOffsets: offsets) }
     func move(from source: IndexSet, to destination: Int) { rows.move(fromOffsets: source, toOffset: destination) }
+
+    /// Clears a slot's subject while keeping its time period empty (free period).
+    func clearSubject(for id: UUID) {
+        guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
+        rows[index].subject = ""
+        rows[index].room = ""
+    }
+
+    /// Resets the current day's slots to empty free periods (keeps bell times intact).
+    func resetCurrentDay() {
+        let count = max(rows.count, 6)
+        rows = (0..<count).map { _ in Row(subject: "", room: "") }
+    }
+
+    /// Resets every school day to clean empty slots ready to edit from scratch.
+    func resetAllDays() {
+        for day in Weekday.schoolWeek {
+            days[day] = (0..<6).map { _ in Row(subject: "", room: "") }
+        }
+    }
+
+    /// Reorders rows via direct drag-and-drop without needing Edit mode.
+    func moveRow(withId sourceId: UUID, to targetId: UUID) {
+        guard sourceId != targetId,
+              let from = rows.firstIndex(where: { $0.id == sourceId }),
+              let to = rows.firstIndex(where: { $0.id == targetId }) else { return }
+        rows.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
+    }
+
+    func timeLabel(forPeriod period: Int) -> String? {
+        periodTimes[period].map { PeriodRange.format($0.start) }
+    }
 
     func save() {
         let entries = days.flatMap { weekday, rows in

@@ -1,0 +1,12 @@
+{
+  "name": "dasacucak-class-server",
+  "version": "1.0.0",
+  "description": "Lightweight local/cloud room server for School Schedule class collaboration",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

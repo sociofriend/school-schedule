@@ -1,6 +1,7 @@
 import Foundation
 
-/// What one kid sends another: a homework task or a whole timetable. Plain JSON, no backend.
+/// What one kid sends another: a homework task, a lesson note (with media/files), a day's lesson(s), or a whole timetable.
+/// Plain JSON, no backend.
 struct SharePackage: Codable, Hashable, Sendable {
     struct Task: Codable, Hashable, Sendable {
         var title: String
@@ -8,9 +9,31 @@ struct SharePackage: Codable, Hashable, Sendable {
         var dueDate: Date
     }
 
+    struct Attachment: Codable, Hashable, Sendable {
+        var data: Data
+        var kind: AttachmentKind
+        var fileName: String
+        var contentTypeIdentifier: String
+    }
+
+    struct Note: Codable, Hashable, Sendable {
+        var subject: String
+        var day: Date
+        var text: String
+        var attachments: [Attachment] = []
+    }
+
+    struct DayLessons: Codable, Hashable, Sendable {
+        var weekday: Int
+        var entries: [TimetableEntry]
+        var periods: [Int: PeriodRange] = [:]
+    }
+
     enum Content: Codable, Hashable, Sendable {
         case task(Task)
         case timetable(Timetable)
+        case note(Note)
+        case dayLessons(DayLessons)
     }
 
     static let currentVersion = 1
@@ -27,6 +50,28 @@ struct SharePackage: Codable, Hashable, Sendable {
 
     init(task: TaskItem, sender: String) {
         self.init(sender: sender, content: .task(.init(title: task.title, subject: task.subject, dueDate: task.dueDate)))
+    }
+
+    init(taskSummary: TaskSummary, dueDate: Date, sender: String) {
+        self.init(sender: sender, content: .task(.init(title: taskSummary.title, subject: taskSummary.subject, dueDate: dueDate)))
+    }
+
+    init(note: LessonNote, sender: String) {
+        let attachments = note.photos.map {
+            Attachment(
+                data: $0.imageData,
+                kind: $0.kind,
+                fileName: $0.fileName,
+                contentTypeIdentifier: $0.contentTypeIdentifier
+            )
+        }
+        self.init(sender: sender, content: .note(.init(subject: note.subject, day: note.day, text: note.text, attachments: attachments)))
+    }
+
+    init(weekday: Int, lessons: [LessonSlot], periods: [Int: PeriodRange], sender: String) {
+        let entries = lessons.map { TimetableEntry(weekday: weekday, period: $0.period, subject: $0.subject, room: $0.room) }
+        let relevantPeriods = periods.filter { period, _ in entries.contains { $0.period == period } }
+        self.init(sender: sender, content: .dayLessons(.init(weekday: weekday, entries: entries, periods: relevantPeriods)))
     }
 
     func encoded() throws -> Data {
@@ -47,6 +92,11 @@ struct SharePackage: Codable, Hashable, Sendable {
         switch content {
         case .task(let task): task.subject.isEmpty ? "Առաջադրանք" : "Առաջադրանք՝ \(task.subject)"
         case .timetable: "Դասացուցակ"
+        case .note(let note): "Գրառում՝ \(note.subject)"
+        case .dayLessons(let day):
+            day.entries.count == 1
+                ? "Դաս՝ \(day.entries[0].subject)"
+                : "Դասեր՝ \(Weekday.name(day.weekday))"
         }
     }
 
@@ -67,6 +117,16 @@ struct SharePackage: Codable, Hashable, Sendable {
                     let time = timetable.periods[entry.period].map { " (\(PeriodRange.format($0.start)))" } ?? ""
                     return "\(entry.period). \(entry.subject)\(time)"
                 }
+            }
+        case .note(let note):
+            lines = ["✏️ \(note.subject) · \(note.day.armenianShortDay)"]
+            if !note.text.isEmpty { lines.append(note.text) }
+            if !note.attachments.isEmpty { lines.append("📎 \(note.attachments.count) կցված ֆայլ/նկար") }
+        case .dayLessons(let day):
+            lines = ["📅 \(Weekday.name(day.weekday))"]
+            lines += day.entries.sorted { $0.period < $1.period }.map { entry in
+                let time = day.periods[entry.period].map { " (\(PeriodRange.format($0.start)))" } ?? ""
+                return "\(entry.period). \(entry.subject)\(time)"
             }
         }
         lines += ["", sender.isEmpty ? "«Դասացուցակ» հավելվածից" : "Ուղարկեց՝ \(sender) («Դասացուցակ» հավելվածից)"]

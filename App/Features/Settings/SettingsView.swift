@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Bindable var profile: ProfileViewModel
     let store: DataStore
     @State private var isScanning = false
+    @State private var isShowingClassRoom = false
     @Environment(\.openURL) private var openURL
     @Environment(\.theme) private var theme
 
@@ -52,6 +53,18 @@ struct SettingsView: View {
                 }
 
                 Section("Դասացուցակ") {
+                    Button {
+                        isShowingClassRoom = true
+                    } label: {
+                        SettingsMenuRow(
+                            title: "Դասարանի սենյակ",
+                            subtitle: "Ընդհանուր դասացուցակ, տնայիններ և մտքեր",
+                            symbol: "person.3.fill",
+                            tint: .cyan
+                        )
+                    }
+                    .foregroundStyle(.primary)
+
                     NavigationLink {
                         SchoolYearsView(store: store).armenianBackButton()
                     } label: {
@@ -99,7 +112,7 @@ struct SettingsView: View {
 
                     if let timetable = viewModel.shareableTimetable {
                         let package = SharePackage(sender: profile.name, content: .timetable(timetable))
-                        ShareLink(item: package, message: Text(package.readableText), preview: SharePreview(package.title)) {
+                        ShareLink(item: package, message: Text(package.readableText), preview: package.preview(theme: theme)) {
                             SettingsMenuRow(
                                 title: "Ուղարկել ընկերոջը",
                                 subtitle: "Կիսվել դասացուցակով",
@@ -123,18 +136,35 @@ struct SettingsView: View {
                         )
                     }
 
-                    Toggle(isOn: $viewModel.reminderEnabled) {
-                        SettingsMenuRow(
-                            title: "Երեկոյան հիշեցում",
-                            subtitle: viewModel.reminderEnabled ? "Հաջորդ օրվա դասերն ու տնայինները" : "Անջատված է",
-                            symbol: "bell.fill",
-                            tint: .pink
-                        )
-                    }
+                    HStack(spacing: 12) {
+                        Image(systemName: "bell.fill")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 32, height: 32)
+                            .background(Color.pink.gradient, in: .rect(cornerRadius: 8, style: .continuous))
+                            .accessibilityHidden(true)
 
-                    if viewModel.reminderEnabled {
-                        DatePicker("Ժամը", selection: $viewModel.reminderTime, displayedComponents: .hourAndMinute)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Երեկոյան հիշեցում").font(.body)
+                            Text(viewModel.reminderEnabled ? "Հաջորդ օրվա դասերն ու տնայինները" : "Անջատված է")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                        }
+
+                        Spacer(minLength: 4)
+
+                        if viewModel.reminderEnabled {
+                            DatePicker("Ժամը", selection: $viewModel.reminderTime, displayedComponents: .hourAndMinute)
+                                .labelsHidden()
+                                .fixedSize()
+                        }
+
+                        Toggle("", isOn: $viewModel.reminderEnabled)
+                            .labelsHidden()
                     }
+                    .padding(.vertical, 2)
+                    .animation(.snappy, value: viewModel.reminderEnabled)
 
                     if viewModel.notificationsDenied {
                         Button("Միացնել ծանուցումները Կարգավորումներում") {
@@ -149,6 +179,7 @@ struct SettingsView: View {
             .task { await viewModel.onAppear() }
             .onAppear(perform: viewModel.loadPeriods)
             .sheet(isPresented: $isScanning) { ScanTimetableView(store: store) }
+            .sheet(isPresented: $isShowingClassRoom) { ClassRoomView(dataStore: store, profile: profile) }
         }
     }
 
@@ -227,11 +258,14 @@ private struct PeriodTimesView: View {
                     HStack {
                         Text("\(period.period).").monospacedDigit().foregroundStyle(.secondary)
                         Spacer()
-                        DatePicker("Սկիզբ", selection: $period.start, displayedComponents: .hourAndMinute).labelsHidden()
+                        DatePicker("Սկիզբ", selection: $period.start, displayedComponents: .hourAndMinute)
+                            .labelsHidden()
+                            .onChange(of: period.start) { viewModel.syncEnd(for: period.id) }
                         Text("–")
                         DatePicker("Ավարտ", selection: $period.end, displayedComponents: .hourAndMinute).labelsHidden()
                     }
                 }
+                Button("Ավտոմատ սինխրոնիզացնել (45 ր)", systemImage: "wand.and.stars", action: viewModel.autoSyncPeriods)
                 Button("Ավելացնել ժամ", systemImage: "plus", action: viewModel.addPeriod)
                 if !viewModel.periods.isEmpty {
                     Button("Հեռացնել վերջինը", systemImage: "minus", role: .destructive, action: viewModel.removeLastPeriod)
