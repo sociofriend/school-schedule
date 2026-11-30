@@ -44,7 +44,7 @@ struct RootView: View {
                     StudyHubView(tasks: tasks, notes: notes, store: environment.store, sender: profile.name, grade: profile.grade)
                 }
                 tabPage(.settings) {
-                    SettingsView(viewModel: settings, profile: profile, store: environment.store)
+                    SettingsView(viewModel: settings, profile: profile, store: environment.store, premium: environment.premium)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -85,6 +85,7 @@ struct RootView: View {
             guard phase == .active else { return }
             today.reload()
             environment.notifications.rescheduleInBackground()
+            Task { await environment.premium.refresh() }
         }
     }
 
