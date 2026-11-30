@@ -18,6 +18,8 @@ settings:
     APP_GROUP_ID: group.$(BUNDLE_ID_BASE)
     # Host of share links (https://<host>/s/#…): serves the AASA file + web fallback (ClassServer).
     SHARE_LINK_HOST: dasacucak-class-server.onrender.com
+    # StoreKit backend (PaymentServer) that mirrors verified subscriptions.
+    PAYMENT_SERVER_HOST: dasacucak-payment-server.onrender.com
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -68,6 +70,7 @@ targets:
         LSSupportsOpeningDocumentsInPlace: false
         # Share links: universal link host + `dasacucak://` fallback (SharePackage+Link).
         ShareLinkHost: $(SHARE_LINK_HOST)
+        PaymentServerHost: $(PAYMENT_SERVER_HOST)
         CFBundleURLTypes:
           - CFBundleURLName: $(BUNDLE_ID_BASE).share
             CFBundleURLSchemes: [dasacucak]
@@ -136,5 +139,8 @@ schemes:
       targets:
         SchoolSchedule: all
         SchoolScheduleWidget: all
+    run:
+      # Local StoreKit testing in Xcode (these purchases are locally signed, so PaymentServer rejects them).
+      storeKitConfiguration: Resources/Premium.storekit
     test:
       targets: [SchoolScheduleTests]

@@ -4,7 +4,9 @@ struct SettingsView: View {
     @Bindable var viewModel: SettingsViewModel
     @Bindable var profile: ProfileViewModel
     let store: DataStore
+    let premium: PremiumStore
     @State private var isScanning = false
+    @State private var isShowingPremium = false
     @State private var isShowingClassRoom = false
     @Environment(\.openURL) private var openURL
     @Environment(\.theme) private var theme
@@ -50,6 +52,20 @@ struct SettingsView: View {
                         )
                     )
                     .tint(theme.onAccent)
+                }
+
+                Section {
+                    Button {
+                        isShowingPremium = true
+                    } label: {
+                        SettingsMenuRow(
+                            title: "Պրեմիում",
+                            subtitle: premium.isPremium ? "Ակտիվ է ✓" : "Բաժանորդագրություն",
+                            symbol: "crown.fill",
+                            tint: .yellow
+                        )
+                    }
+                    .foregroundStyle(.primary)
                 }
 
                 Section("Դասացուցակ") {
@@ -180,6 +196,7 @@ struct SettingsView: View {
             .onAppear(perform: viewModel.loadPeriods)
             .sheet(isPresented: $isScanning) { ScanTimetableView(store: store) }
             .sheet(isPresented: $isShowingClassRoom) { ClassRoomView(dataStore: store, profile: profile) }
+            .sheet(isPresented: $isShowingPremium) { PremiumView(premium: premium) }
         }
     }
 

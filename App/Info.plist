@@ -54,6 +54,8 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Տեսախցիկն անհրաժեշտ է դասացուցակը և գրատախտակը լուսանկարելու համար։</string>
+	<key>PaymentServerHost</key>
+	<string>$(PAYMENT_SERVER_HOST)</string>
 	<key>ShareLinkHost</key>
 	<string>$(SHARE_LINK_HOST)</string>
 	<key>UIApplicationSceneManifest</key>

@@ -7,6 +7,7 @@ import WidgetKit
 final class AppEnvironment {
     let store: DataStore
     let notifications: NotificationScheduler
+    let premium: PremiumStore
     private var cancellables = Set<AnyCancellable>()
 
     init(container: ModelContainer = SharedModelContainer.shared) {
@@ -15,6 +16,8 @@ final class AppEnvironment {
         store.seedDefaultPeriodsIfNeeded()
         notifications = NotificationScheduler(store: store)
         notifications.start()
+        premium = PremiumStore()
+        premium.start()
 
         store.changes
             .debounce(for: .milliseconds(500), scheduler: DispatchQueue.main)
