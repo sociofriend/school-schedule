@@ -1,38 +1,5 @@
 import SwiftUI
 
-/// Today card: backpack progress, opens the packing checklist.
-struct BackpackCard: View {
-    let viewModel: BackpackViewModel
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 14) {
-                ZStack {
-                    ProgressRing(progress: viewModel.progress, lineWidth: 6, tint: .orange)
-                    Text(viewModel.isComplete ? "✅" : "🎒").font(.title2)
-                        .ambient(viewModel.isComplete ? .pulse : .sway)
-                        .themedPop(trigger: viewModel.isComplete)
-                }
-                .frame(width: 54, height: 54)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Պայուսակ").font(.headline)
-                    EmojiText(viewModel.isComplete ? "Պատրաստ է, ոչինչ չես մոռացել 👏"
-                         : "Հավաքված է՝ \(viewModel.packedCount)/\(viewModel.items.count)")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.headline).foregroundStyle(.tertiary)
-            }
-            .card(tint: .orange)
-            .contentShape(.rect)
-        }
-        .buttonStyle(BouncyButtonStyle())
-        .foregroundStyle(.primary)
-        .accessibilityHint("Բացել պայուսակի ցուցակը")
-    }
-}
-
 /// Packing checklist: big rows, subject icons, the kid's own items and quick suggestions.
 struct BackpackSheet: View {
     @Bindable var viewModel: BackpackViewModel

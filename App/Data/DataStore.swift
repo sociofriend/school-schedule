@@ -225,10 +225,6 @@ final class DataStore {
         return fetch(FetchDescriptor<LessonNote>(predicate: #Predicate { $0.day == start })).filter { !$0.isEmpty }
     }
 
-    func addPhoto(_ data: Data, to note: LessonNote) {
-        addAttachment(data, kind: .image, to: note)
-    }
-
     func addAttachment(
         _ data: Data,
         kind: AttachmentKind,

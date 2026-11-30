@@ -3,7 +3,7 @@
 `README.md` ("Architecture") has the detail; this page is only the shape.
 
 ```
-DasacucakApp ─ AppEnvironment ─ RootView (tabs): Today · Calendar · Tasks · Notes · Settings
+DasacucakApp ─ AppEnvironment ─ RootView (tabs): Today · Calendar (+ timetable editor) · Study hub (tasks, notes, media, files) · Settings
   App/Features/<Feature>/: <Feature>View + @Observable <Feature>ViewModel; Scan (VisionKit → Vision OCR → TimetableParser)
   Timetable: TimetableEditorView + SubjectPickerView (ArmenianCurriculum list for profile grade, own subjects, free text)
   SubjectStyle: color per subject, symbol per school stage (profile grade via \.schoolGrade / AppGroup.gradeKey)
