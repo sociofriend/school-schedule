@@ -1,9 +1,14 @@
+import CoreTransferable
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct TimetableEditorView: View {
     @State private var viewModel: TimetableEditorViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var editMode: EditMode = .inactive
+    /// Row whose room is being edited in the alert.
+    @State private var roomRowId: UUID?
+    @State private var roomDraft = ""
     var onSave: () -> Void = {}
 
     init(store: DataStore, scanned: ParsedTimetable? = nil, grade: Int? = ProfileStore().grade, onSave: @escaping () -> Void = {}) {
@@ -31,9 +36,9 @@ struct TimetableEditorView: View {
                 ForEach($viewModel.rows) { $row in
                     let period = (viewModel.rows.firstIndex(of: row) ?? 0) + 1
                     rowView(row: $row, period: period)
-                        .draggable(row.id.uuidString)
-                        .dropDestination(for: String.self) { items, _ in
-                            guard let raw = items.first, let sourceId = UUID(uuidString: raw) else { return false }
+                        .draggable(LessonRowDrag(id: row.id))
+                        .dropDestination(for: LessonRowDrag.self) { items, _ in
+                            guard let sourceId = items.first?.id else { return false }
                             withAnimation(.snappy) { viewModel.moveRow(withId: sourceId, to: row.id) }
                             return true
                         }
@@ -42,6 +47,10 @@ struct TimetableEditorView: View {
                                 viewModel.pickerTarget = .row(row.id)
                             }
                             if !row.subject.trimmingCharacters(in: .whitespaces).isEmpty {
+                                Button(row.room.isEmpty ? "Ավելացնել սենյակ" : "Փոխել սենյակը", systemImage: "door.left.hand.open") {
+                                    roomDraft = row.room
+                                    roomRowId = row.id
+                                }
                                 Button("Հեռացնել առարկան (թողնել ազատ ժամ)", systemImage: "minus.circle", role: .destructive) {
                                     withAnimation(.snappy) { viewModel.clearSubject(for: row.id) }
                                 }
@@ -99,6 +108,15 @@ struct TimetableEditorView: View {
             }
         }
         .environment(\.editMode, $editMode)
+        .alert("Սենյակ", isPresented: Binding(get: { roomRowId != nil }, set: { if !$0 { roomRowId = nil } })) {
+            TextField("Օր.՝ 204", text: $roomDraft)
+            Button("Պահել") {
+                if let id = roomRowId { viewModel.setRoom(roomDraft, for: id) }
+            }
+            Button("Չեղարկել", role: .cancel) {}
+        } message: {
+            Text("Դասասենյակի համարը, ցույց է տրվում «Այսօր» էջում։")
+        }
         .sheet(item: $viewModel.pickerTarget) { _ in
             SubjectPickerView(grade: viewModel.grade, curriculum: viewModel.curriculumSubjects,
                               own: viewModel.ownSubjects, onPick: viewModel.choose)
@@ -139,24 +157,38 @@ struct TimetableEditorView: View {
                 .buttonStyle(.plain)
             } else {
                 SubjectIcon(subject: row.wrappedValue.subject, size: 28)
-                TextField("Առարկա", text: row.subject)
-                    .textInputAutocapitalization(.sentences)
-                    .submitLabel(.done)
-                    .onSubmit { UIApplication.dismissKeyboard() }
+                VStack(alignment: .leading, spacing: 1) {
+                    TextField("Առարկա", text: row.subject)
+                        .textInputAutocapitalization(.sentences)
+                        .submitLabel(.done)
+                        .onSubmit { UIApplication.dismissKeyboard() }
+                    if !row.wrappedValue.room.isEmpty {
+                        Label(row.wrappedValue.room, systemImage: "door.left.hand.open")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Button("Ցանկ") { viewModel.pickerTarget = .row(row.wrappedValue.id) }
                     .font(.caption.weight(.semibold))
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)
                     .accessibilityLabel("Ընտրել առարկա ցանկից")
-                TextField("Սենյակ", text: row.room)
-                    .frame(maxWidth: 64)
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(.secondary)
-                    .submitLabel(.done)
-                    .onSubmit { UIApplication.dismissKeyboard() }
             }
         }
         .padding(.vertical, 2)
     }
+}
+
+/// Drag payload for reordering rows. A private type (not plain text), so text fields never accept the drop.
+private struct LessonRowDrag: Codable, Transferable {
+    let id: UUID
+    static var transferRepresentation: some TransferRepresentation {
+        CodableRepresentation(contentType: .dasacucakLessonRow)
+    }
+}
+
+private extension UTType {
+    /// Declared in Info.plist (exported type).
+    static let dasacucakLessonRow = UTType(exportedAs: "am.dasacucak.lesson-row", conformingTo: .data)
 }

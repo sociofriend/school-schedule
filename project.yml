@@ -74,6 +74,9 @@ targets:
             UTTypeConformsTo: [public.json, public.data]
             UTTypeTagSpecification:
               public.filename-extension: [dasacucak]
+          - UTTypeIdentifier: am.dasacucak.lesson-row
+            UTTypeDescription: Դասացուցակի դաս
+            UTTypeConformsTo: [public.data]
         NSCameraUsageDescription: Տեսախցիկն անհրաժեշտ է դասացուցակը և գրատախտակը լուսանկարելու համար։
     entitlements:
       path: App/SchoolSchedule.entitlements
