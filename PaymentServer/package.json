@@ -1,0 +1,16 @@
+{
+  "name": "dasacucak-payment-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StoreKit 2 subscription verification and App Store Server Notifications for School Schedule",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@apple/app-store-server-library": "3.1.0"
+  }
+}
