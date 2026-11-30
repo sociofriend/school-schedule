@@ -105,7 +105,7 @@ struct SharePackage: Codable, Hashable, Sendable {
         var lines: [String]
         switch content {
         case .task(let task):
-            lines = ["📚 \(title)", task.title, "Ժամկետ՝ \(task.dueDate.armenianShortDay)"]
+            lines = ["📚 \(title)", task.title, "Ժամկետ՝ \(task.dueDate.armenianRelativeDay(from: sentAt))"]
         case .timetable(let timetable):
             lines = ["🗓 Դասացուցակ"]
             for weekday in Weekday.schoolWeek {
@@ -119,7 +119,7 @@ struct SharePackage: Codable, Hashable, Sendable {
                 }
             }
         case .note(let note):
-            lines = ["✏️ \(note.subject) · \(note.day.armenianShortDay)"]
+            lines = ["✏️ \(note.subject) · \(note.day.armenianRelativeDay(from: sentAt))"]
             if !note.text.isEmpty { lines.append(note.text) }
             if !note.attachments.isEmpty { lines.append("📎 \(note.attachments.count) կցված ֆայլ/նկար") }
         case .dayLessons(let day):
@@ -130,6 +130,7 @@ struct SharePackage: Codable, Hashable, Sendable {
             }
         }
         lines += ["", sender.isEmpty ? "«Դասացուցակ» հավելվածից" : "Ուղարկեց՝ \(sender) («Դասացուցակ» հավելվածից)"]
+        if let link { lines += ["👉 Բացել հավելվածում՝ \(link.absoluteString)"] }
         return lines.joined(separator: "\n")
     }
 }

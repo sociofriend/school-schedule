@@ -15,4 +15,15 @@ extension Date {
     var armenianLongDay: String { formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.armenian)) }
     /// "երկ, 16 նոյ"
     var armenianShortDay: String { formatted(.dateTime.weekday().day().month().locale(.armenian)) }
+    /// "այսօր (երկ, 16 նոյ)", "վաղը (…)", "երեկ (…)", otherwise the short day, counted from `reference`.
+    func armenianRelativeDay(from reference: Date = .now, calendar: Calendar = .current) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: reference), to: calendar.startOfDay(for: self)).day
+        let word: String? = switch days ?? .min {
+        case 0: "այսօր"
+        case 1: "վաղը"
+        case -1: "երեկ"
+        default: nil
+        }
+        return word.map { "\($0) (\(armenianShortDay))" } ?? armenianShortDay
+    }
 }
