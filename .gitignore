@@ -3,6 +3,9 @@
 .AppleDouble
 .LSOverride
 ._*
+.Spotlight-V100
+.Trashes
+.fseventsd
 
 # Xcode user-specific
 xcuserdata/
@@ -29,6 +32,11 @@ playground.xcworkspace
 # Swift Package Manager
 .swiftpm/
 Packages/
+
+# ClassServer (Node)
+node_modules/
+.env
+*.log
 
 # Editors / tools
 .vscode/

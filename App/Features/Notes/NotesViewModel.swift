@@ -5,20 +5,12 @@ import Observation
 @MainActor
 @Observable
 final class NotesViewModel {
-    enum SectionTab: String, CaseIterable, Identifiable {
-        case notes = "Գրառումներ"
-        case media = "Մեդիա"
-        case files = "Ֆայլեր"
-        var id: Self { self }
-    }
-
     struct DayGroup: Identifiable {
         var id: Date { day }
         let day: Date
         let notes: [LessonNote]
     }
 
-    var selectedTab: SectionTab = .notes
     var searchText = "" {
         didSet { searchChanges.send(searchText) }
     }
