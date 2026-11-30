@@ -67,4 +67,40 @@ final class SharePackageTests: XCTestCase {
         XCTAssertEqual(merged.entries.first { $0.period == 2 }?.subject, "Երաժշտություն")
         XCTAssertEqual(merged.periods[1]?.start, 500)
     }
+
+    func testLinkRoundTripsTask() throws {
+        let task = SharePackage.Task(title: "Խնդիրներ 12–15", subject: "Մաթեմատիկա", dueDate: Date(timeIntervalSince1970: 1_800_000_000))
+        let package = SharePackage(sender: "Անի", content: .task(task))
+        let link = try XCTUnwrap(package.link(host: "example.com"))
+        XCTAssertTrue(link.absoluteString.hasPrefix("https://example.com/s/#"))
+        XCTAssertEqual(SharePackage(link: link)?.content, .task(task))
+        XCTAssertEqual(SharePackage(link: try XCTUnwrap(package.appLink))?.sender, "Անի")
+    }
+
+    func testLinkDropsAttachments() throws {
+        let attachment = SharePackage.Attachment(data: Data(repeating: 7, count: 64), kind: .image,
+                                                 fileName: "board.jpg", contentTypeIdentifier: "public.jpeg")
+        let note = SharePackage.Note(subject: "Ֆիզիկա", day: .now, text: "Օհմի օրենքը", attachments: [attachment])
+        let link = try XCTUnwrap(SharePackage(sender: "", content: .note(note)).link(host: "example.com"))
+        guard case .note(let decoded)? = SharePackage(link: link)?.content else { return XCTFail("not a note") }
+        XCTAssertEqual(decoded.text, "Օհմի օրենքը")
+        XCTAssertTrue(decoded.attachments.isEmpty)
+    }
+
+    func testRejectsForeignAndBrokenLinks() throws {
+        XCTAssertNil(SharePackage(link: try XCTUnwrap(URL(string: "https://example.com/s/#not-a-payload"))))
+        XCTAssertNil(SharePackage(link: try XCTUnwrap(URL(string: "https://example.com/other"))))
+    }
+
+    func testReadableTextCarriesLink() {
+        let text = SharePackage(sender: "Անի", content: .timetable(timetable)).readableText
+        XCTAssertTrue(text.contains("/s/#"))
+    }
+
+    func testRelativeDay() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now)!
+        XCTAssertTrue(tomorrow.armenianRelativeDay(from: now).hasPrefix("վաղը"))
+        XCTAssertTrue(now.armenianRelativeDay(from: now).hasPrefix("այսօր"))
+    }
 }

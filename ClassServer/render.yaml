@@ -2,7 +2,16 @@ services:
   - type: web
     name: dasacucak-class-server
     runtime: node
+    rootDir: ClassServer
     plan: free
     buildCommand: ""
     startCommand: node server.js
     healthCheckPath: /health
+    envVars:
+      # Share links (universal links): apple-app-site-association is built from these.
+      - key: APPLE_TEAM_ID
+        value: 52BY9G622H
+      - key: BUNDLE_ID
+        value: com.sociofriend.dasacucak
+      - key: APP_STORE_URL # Optional: "Download" button on the /s/ page once the app is live.
+        sync: false
