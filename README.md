@@ -16,6 +16,7 @@ Native iOS 17+ app: scan a timetable with the camera, per-lesson notes and photo
 - **Widget**: `Widget/` timeline entries at each lesson start/end.
 - **Sharing**: a task or the timetable goes out via `ShareLink` as a `.dasacucak` JSON file (`SharePackage`) plus readable text for kids without the app. Opening the file shows `ShareInboxView`: a preview, then where to put it (subject and due date, or replace/merge the timetable). No backend.
 
+- **Payments**: StoreKit 2 subscription; `PaymentServer/` verifies signed transactions and App Store Server Notifications V2 (Render, `PaymentServer/render.yaml`).
 
 ## Design (kids first, teacher friendly)
 - Each subject has a color and SF Symbol (`Shared/Design/SubjectStyle.swift`), recognisable before reading.

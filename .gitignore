@@ -33,10 +33,13 @@ playground.xcworkspace
 .swiftpm/
 Packages/
 
-# ClassServer (Node)
+# Node servers (ClassServer, PaymentServer)
 node_modules/
 .env
+.env.*
 *.log
+PaymentServer/data/
+*.p8
 
 # Editors / tools
 .vscode/
