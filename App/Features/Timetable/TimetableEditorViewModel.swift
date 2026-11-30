@@ -91,6 +91,12 @@ final class TimetableEditorViewModel {
         rows[index].room = ""
     }
 
+    /// Sets a lesson's classroom (optional; shown on Today and in Calendar).
+    func setRoom(_ room: String, for id: UUID) {
+        guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
+        rows[index].room = room.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// Resets the current day's slots to empty free periods (keeps bell times intact).
     func resetCurrentDay() {
         let count = max(rows.count, 6)
